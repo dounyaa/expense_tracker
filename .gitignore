@@ -10,6 +10,7 @@ venv/
 # Environment variables
 .env
 .env.neon
+.env.local
 
 # Tests
 .pytest_cache/
