@@ -2,7 +2,7 @@ import './App.css'
 import ExpenseItem from "./ExpenseItem";
 import ExpenseForm from './ExpenseForm';
 import { useEffect, useState } from 'react';
-
+import { API_URL } from "./config";
 
 
 function App() {
@@ -30,7 +30,7 @@ function App() {
   async function addExpense(data) {
     setError("");
 
-    const response = await fetch("http://127.0.0.1:8000/expenses/", {
+    const response = await fetch(`${API_URL}/expenses/`, {
       method: "POST",
       headers: {
         "Content-Type" : "application/json",
@@ -49,7 +49,7 @@ function App() {
   }
 
   async function updateExpense(id, data) {
-    const response = await fetch(`http://127.0.0.1:8000/expenses/${id}`, {
+    const response = await fetch(`${API_URL}/expenses/${id}`, {
       method: "PUT",
       headers: {
         "Content-Type" : "application/json",
@@ -74,7 +74,7 @@ function App() {
   async function getExpenses() {
     try {
       setError("");
-      const response = await fetch("http://127.0.0.1:8000/expenses/");
+      const response = await fetch(`${API_URL}/expenses/`);
 
       if (!response.ok) {
         throw new Error("Failed to load expenses")
@@ -93,7 +93,7 @@ function App() {
   async function deleteExpense(id) {
     try {
       setError("");
-      const response = await fetch(`http://127.0.0.1:8000/expenses/${id}`, {
+      const response = await fetch(`${API_URL}/expenses/${id}`, {
       method: "DELETE",
     });
     
