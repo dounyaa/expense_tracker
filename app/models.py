@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, Float, String, Date, Boolean, ForeignKey
+from sqlalchemy import Float, String, Date, Boolean, ForeignKey
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
