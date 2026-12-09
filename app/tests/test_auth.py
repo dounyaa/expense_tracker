@@ -20,13 +20,27 @@ def test_register_duplicate_email(client: TestClient) -> None:
     response = client.post("/auth/register", json=USER_DATA)
     assert response.status_code == 201
 
-    seconde_response = client.post("/auth/register", json=USER_DATA)
-    assert seconde_response.status_code == 409
+    second_response = client.post("/auth/register", json=USER_DATA)
+    assert second_response.status_code == 409
     
-    duplicate_user = seconde_response.json()
+    duplicate_user = second_response.json()
     assert duplicate_user["detail"] == "Email already registered"
 
+def test_register_duplicate_email_with_different_case(client: TestClient) -> None:
+    response = client.post("/auth/register", json=USER_DATA)
+    assert response.status_code == 201
+
+    second_response = client.post("/auth/register", json={**USER_DATA, "email": USER_DATA["email"].upper()})
+    assert second_response.status_code == 409
+    
+    duplicate_user = second_response.json()
+    assert duplicate_user["detail"] == "Email already registered"
 
 def test_register_short_password(client: TestClient) -> None:
     response = client.post("/auth/register", json={**USER_DATA, "password": "Pass"})
     assert response.status_code == 422
+
+def test_register_invalid_email(client: TestClient) -> None:
+    response = client.post("/auth/register", json={**USER_DATA, "email": "exemple"})
+    assert response.status_code == 422
+
