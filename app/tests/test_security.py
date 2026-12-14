@@ -1,13 +1,14 @@
 from app.security import hash_password, verify_password, create_access_token, decode_access_token
 import jwt
 import pytest
-from app.security import SECRET_KEY, JWT_ALGORITHM
+from app.security import SECRET_KEY, JWT_ALGORITHM, JWT_EXPIRATION_MINUTES
 from datetime import datetime, timedelta, timezone
-from jwt.exceptions import ExpiredSignatureError
+from jwt.exceptions import ExpiredSignatureError, InvalidSignatureError, MissingRequiredClaimError
 
 SECURITY_DATA = {
     "password": "TestPassword123!",
     "user_id": 42,
+    "wrong_secret_key": "test-only-secret-key-not-for-production-123456",
 }
 
 def test_hash_password() -> None:
@@ -46,3 +47,30 @@ def test_decode_expired_access_token() -> None:
     
     with pytest.raises(ExpiredSignatureError):
         decode_access_token(expired_token)
+
+def test_decode_token_with_invalid_signature() -> None:
+    invalid_token = jwt.encode(
+        {
+            "sub": str(SECURITY_DATA["user_id"]),
+            "exp": datetime.now(timezone.utc) + timedelta(
+                minutes=JWT_EXPIRATION_MINUTES
+            ),
+        },
+        SECURITY_DATA["wrong_secret_key"],
+        algorithm=JWT_ALGORITHM,
+    )
+
+    with pytest.raises(InvalidSignatureError):
+        decode_access_token(invalid_token)
+
+def test_decode_token_without_expiration() -> None:
+    token_without_exp = jwt.encode(
+        {
+            "sub": str(SECURITY_DATA["user_id"]),
+        },
+        SECRET_KEY,
+        algorithm=JWT_ALGORITHM,
+    )
+
+    with pytest.raises(MissingRequiredClaimError):
+        decode_access_token(token_without_exp)
