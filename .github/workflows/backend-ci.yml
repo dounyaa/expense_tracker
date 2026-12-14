@@ -18,7 +18,9 @@ jobs:
 
     env:
       DATABASE_URL: sqlite:///./ci-placeholder.db
-      
+      SECRET_KEY: test-only-secret-key-not-for-production-123456
+      JWT_EXPIRATION_MINUTES: 30
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
