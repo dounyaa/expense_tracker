@@ -1,8 +1,14 @@
 from fastapi.testclient import TestClient
+from app.security import decode_access_token
 
 USER_DATA = {
     "email": "test@exemple.com",
     "password": "Pass@1234",
+}
+
+LOGIN_DATA = {
+    "username": USER_DATA["email"],
+    "password": USER_DATA["password"],
 }
 
 def test_register_user(client: TestClient) -> None:
@@ -44,3 +50,45 @@ def test_register_invalid_email(client: TestClient) -> None:
     response = client.post("/auth/register", json={**USER_DATA, "email": "exemple"})
     assert response.status_code == 422
 
+def test_login_success(client: TestClient) -> None:
+    register_response = client.post("/auth/register", json=USER_DATA)
+    assert register_response.status_code == 201
+
+    login_response = client.post("/auth/login", data=LOGIN_DATA)
+    assert login_response.status_code == 200
+
+    token = login_response.json()
+    assert "access_token" in token
+    assert token["token_type"] == "bearer"
+
+def test_login_wrong_password(client: TestClient) -> None:
+    register_response = client.post("/auth/register", json=USER_DATA)
+    assert register_response.status_code == 201
+
+    login_response = client.post("/auth/login", data={**LOGIN_DATA, "password": "wrongPassword"})
+    assert login_response.status_code == 401
+    assert login_response.json()["detail"] == "Invalid email or password"
+
+def test_login_unknown_email(client: TestClient) -> None:
+    login_response = client.post("/auth/login", data={**LOGIN_DATA, "email": "unknown@exemple.com"})
+    assert login_response.status_code == 401
+    assert login_response.json()["detail"] == "Invalid email or password"
+
+def test_login_returns_token_with_correct_subject(client: TestClient) -> None:
+    register_response = client.post("/auth/register", json=USER_DATA)
+    assert register_response.status_code == 201
+
+    login_response = client.post("/auth/login", data=LOGIN_DATA)
+    assert login_response.status_code == 200
+
+    assert register_response.json()["id"] == decode_access_token(login_response.json()["access_token"]) 
+
+def test_login_email_normalization(client: TestClient) -> None:
+    register_response = client.post("/auth/register", json=USER_DATA)
+    assert register_response.status_code == 201
+
+    login_response = client.post("/auth/login", data={**LOGIN_DATA, "email": LOGIN_DATA["username"].upper()})
+    assert login_response.status_code == 200
+
+
+    
