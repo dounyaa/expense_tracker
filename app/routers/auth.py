@@ -5,7 +5,7 @@ from app.models import UserDB
 from app.database import get_db
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from app.security import hash_password, verify_password, create_access_token
+from app.security import hash_password, verify_password, create_access_token, DUMMY_HASH
 from sqlalchemy import select
 
 router = APIRouter(
@@ -46,8 +46,11 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)) -> UserDB:
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)) -> Token:
     email = form_data.username.strip().lower()
     existing_user = db.scalar(select(UserDB).where(UserDB.email == email))
+
+    hashed_password = (existing_user.hashed_password if existing_user is not None else DUMMY_HASH)
+    is_password_valid = verify_password(form_data.password, hashed_password)
     
-    if existing_user is None or not verify_password(form_data.password, existing_user.hashed_password):
+    if existing_user is None or not is_password_valid:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
