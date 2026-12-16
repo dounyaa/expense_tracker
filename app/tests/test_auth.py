@@ -1,5 +1,8 @@
 from fastapi.testclient import TestClient
 from app.security import decode_access_token
+from unittest.mock import Mock
+from app.routers import auth
+from pytest import MonkeyPatch
 
 USER_DATA = {
     "email": "test@exemple.com",
@@ -93,6 +96,24 @@ def test_login_email_normalization(client: TestClient) -> None:
     login_response = client.post("/auth/login", data={**LOGIN_DATA, "username": USER_DATA["email"].upper()})
     assert login_response.status_code == 200
 
+def test_login_unknown_email_verifies_password(client: TestClient, monkeypatch: MonkeyPatch) -> None:
+    fake_verify = Mock(return_value=False)
+    monkeypatch.setattr(auth, "verify_password", fake_verify)
+
+    login_response = client.post("/auth/login", data=LOGIN_DATA)
+    assert login_response.status_code == 401
+    fake_verify.assert_called_once()
+
+def test_login_existing_user_verifies_password(client: TestClient, monkeypatch: MonkeyPatch) -> None:
+    register_response = client.post("/auth/register", json=USER_DATA)
+    assert register_response.status_code == 201
+
+    fake_verify = Mock(return_value=False)
+    monkeypatch.setattr(auth, "verify_password", fake_verify)
+
+    login_response = client.post("/auth/login", data=LOGIN_DATA)
+    assert login_response.status_code == 401
+    fake_verify.assert_called_once()
 
 
     
