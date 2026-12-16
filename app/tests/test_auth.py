@@ -70,7 +70,10 @@ def test_login_wrong_password(client: TestClient) -> None:
     assert login_response.json()["detail"] == "Invalid email or password"
 
 def test_login_unknown_email(client: TestClient) -> None:
-    login_response = client.post("/auth/login", data={**LOGIN_DATA, "email": "unknown@exemple.com"})
+    register_response = client.post("/auth/register", json=USER_DATA)
+    assert register_response.status_code == 201
+
+    login_response = client.post("/auth/login", data={**LOGIN_DATA, "username": "unknown@exemple.com"})
     assert login_response.status_code == 401
     assert login_response.json()["detail"] == "Invalid email or password"
 
@@ -87,8 +90,9 @@ def test_login_email_normalization(client: TestClient) -> None:
     register_response = client.post("/auth/register", json=USER_DATA)
     assert register_response.status_code == 201
 
-    login_response = client.post("/auth/login", data={**LOGIN_DATA, "email": LOGIN_DATA["username"].upper()})
+    login_response = client.post("/auth/login", data={**LOGIN_DATA, "username": USER_DATA["email"].upper()})
     assert login_response.status_code == 200
+
 
 
     
