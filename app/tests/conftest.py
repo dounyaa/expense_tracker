@@ -47,3 +47,21 @@ def client_without_db() -> Generator[TestClient, None, None]:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+@pytest.fixture
+def auth_headers(client: TestClient) -> dict[str, str]:
+    user_data = {
+        "email": "test@example.com",
+        "password": "TestPassword123!",
+    }
+    response = client.post("/auth/register", json=user_data)
+    assert response.status_code == 201
+
+    response = client.post("/auth/login", data={
+        "username": user_data["email"],
+        "password": user_data["password"],
+    })
+    assert response.status_code == 200
+
+    token = response.json()["access_token"]
+    return {"Authorization" : f"Bearer {token}"}
